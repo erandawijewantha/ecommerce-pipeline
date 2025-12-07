@@ -1,0 +1,108 @@
+services:
+
+## Databases
+  bronze-db:
+    image: postgres:15
+    container_name: bronze-database
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: bronze_db
+    ports:
+      - "55432:5432" # Expose for SQL clients
+    volumes:
+      - bronze_data:/var/lib/postgresql/data
+    networks:
+      - data-net
+
+  analytics-db:
+    image: postgres:15
+    container_name: analytics-database
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: analytics_db
+    ports:
+      - "55433:5432" # Expose for analysts
+    volumes:
+      - analytics_data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d # Create schemas
+    networks:
+      - data-net
+
+# SQL UI
+  pgadmin:
+    image: dpage/pgadmin4 
+    container_name: pgadmin-ui
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@company.com 
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    ports:
+      - "5050:80"  # localhost:5050
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - data-net
+    depends_on:
+      - analytics-db
+
+## ETL Tools
+  bronze-loader:
+    build: ./bronze 
+    container_name: bronze-etl 
+    depends_on:
+      - bronze-db
+    volumes:
+      - ./data:/data
+      - ./bronze:/app
+      - ./logs:/logs
+    environment:
+      BRONZE_DB_HOST: bronze-db
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+    networks:
+      - data-net
+    command: tail -f /dev/null # Keep running 
+
+## Transformation
+  dbt:
+    build: ./dbt 
+    container_name: dbt-transform
+    depends_on:
+      - bronze-db
+      - analytics-db
+    volumes:
+      - ./dbt:/usr/app
+    environment:
+      BRONZE_HOST: bronze-db
+      ANALYTICS_HOST: analytics-db
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+    networks:
+      - data-net
+    command: tail -f /dev/null 
+
+## Development
+  jupyter:
+      image: jupyter/datascience-notebook:latest
+      container_name: jupyter-lab
+      ports:
+        - "8888:8888"
+      volumes:
+        - ./notebooks:/home/jovyan/work
+        - ./data:/home/jovyan/data
+      networks:
+        - data-net
+      environment:
+        JUPYTER_ENABLE_LAB: "yes"
+        GRANT_SUDO: "yes"
+
+volumes:
+  bronze_data:
+  analytics_data:
+  pgadmin_data:
+
+networks:
+  data-net:
+

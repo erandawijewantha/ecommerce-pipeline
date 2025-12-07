@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: "Deduplicated customer dimension"
+    columns:
+      - name: customer_unique_id
+        description: "Unique customer identifier"
+        tests:
+          - unique
+          - not_null
+
+  - name: fact_orders
+    description: "Orders with aggregated payments"
+    columns:
+      - name: order_id
+        tests:
+          - unique
+          - not_null
+      - name: total_payment
+        tests:
+          - not_null
+
+  - name: fact_order_items
+    description: "Order line items with product info"

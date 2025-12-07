@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: bronze
+    database: analytics_db  # CHANGED from bronze_db
+    schema: bronze          # CHANGED from public
+    tables:
+      - name: bronze_customers
+      - name: bronze_orders
+      - name: bronze_order_items
+      - name: bronze_order_payments
+      - name: bronze_products
+      - name: bronze_sellers

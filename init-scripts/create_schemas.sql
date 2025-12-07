@@ -1,0 +1,21 @@
+-- Create schemas for analytics database
+CREATE SCHEMA IF NOT EXISTS silver;
+CREATE SCHEMA IF NOT EXISTS gold;
+
+-- Grant permissions
+GRANT USAGE ON SCHEMA silver TO PUBLIC;
+GRANT USAGE ON SCHEMA gold TO PUBLIC;
+
+GRANT SELECT ON ALL TABLES IN SCHEMA silver TO PUBLIC;
+GRANT SELECT ON ALL TABLES IN SCHEMA gold TO PUBLIC;
+
+-- For future tables
+ALTER DEFAULT PRIVILEGES IN SCHEMA silver GRANT SELECT ON TABLES TO PUBLIC;
+ALTER DEFAULT PRIVILEGES IN SCHEMA gold GRANT SELECT ON TABLES TO PUBLIC;
+
+-- Create read-only user for analysts
+CREATE USER analyst_readonly WITH PASSWORD 'analyst_password';
+GRANT CONNECT ON DATABASE analytics_db TO analyst_readonly;
+GRANT USAGE ON SCHEMA silver, gold TO analyst_readonly;
+GRANT SELECT ON ALL TABLES IN SCHEMA silver, gold TO analyst_readonly;
+ALTER DEFAULT PRIVILEGES IN SCHEMA silver, gold GRANT SELECT ON TABLES TO analyst_readonly;
